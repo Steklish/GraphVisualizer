@@ -8,7 +8,7 @@ class Query(BaseModel):
 
 class QueryAI(BaseModel):
 	prompt : str = Field(description="AI natural language query")
-	current_query : str = Field(description="Current Cypher query (user min=ght wan tto edit it)")
+	current_query : str = Field(description="Current Cypher query (user might want to edit it)")
 
 class Requester():
     def __init__(self, generator : Generator, labels) -> None:

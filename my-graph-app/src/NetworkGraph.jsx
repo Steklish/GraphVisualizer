@@ -256,7 +256,7 @@
           barnesHut: {
             gravitationalConstant: -80000,
             springConstant: 0.001,
-            springLength: 100
+            springLength: 60
           },
 
           // 3. Performance caps
