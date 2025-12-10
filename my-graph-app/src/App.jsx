@@ -14,18 +14,26 @@ function App() {
   const [searchLoading, setSearchLoading] = useState(false);
 
   useEffect(() => {
-    // Fetch graph data from the backend API
+    // Fetch graph data from the backend API using a default query
     const fetchGraphData = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/graph');
+        const response = await fetch('http://localhost:8000/api/query', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            query: "MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 100"
+          }),
+        });
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-        setGraphData(data);
+        setGraphData(data.graph); // Changed from data to data.graph
 
         // Log nodes and edges count after loading
-        console.log(`Loaded graph data: ${data.nodes.length} nodes, ${data.edges.length} edges`);
+        console.log(`Loaded graph data: ${data.graph.nodes.length} nodes, ${data.graph.edges.length} edges`);
 
         setLoading(false);
       } catch (err) {
@@ -59,7 +67,11 @@ function App() {
 
       const data = await response.json();
       setSearchResults(data);
-      setActiveTab('table'); // Switch to table view when search results are available
+
+      // Additionally update the graph visualization with the new data
+      if (data.graph) {
+        setGraphData(data.graph);
+      }
     } catch (err) {
       setError(err.message);
       console.error('Error searching:', err);
@@ -103,12 +115,20 @@ function App() {
       <div className="app-container">
         <SearchSection
           onSearch={handleSearch}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
         />
 
         <div className="main-content">
           <div className="visualization-container">
+            {/* Tab switch in top corner of canvas */}
+            <div className="tab-switch-container">
+              <div className={`tab-switch ${activeTab === 'graph' ? 'active' : ''}`} onClick={() => setActiveTab('graph')}>
+                Graph
+              </div>
+              <div className={`tab-switch ${activeTab === 'table' ? 'active' : ''}`} onClick={() => setActiveTab('table')}>
+                Table
+              </div>
+            </div>
+
             {searchLoading ? (
               <div className="search-loading">Searching...</div>
             ) : (
@@ -124,7 +144,7 @@ function App() {
                     <h3>Search Results</h3>
                     {searchResults ? (
                       <div className="results-container">
-                        {searchResults.nodes && searchResults.nodes.length > 0 && (
+                        {searchResults.graph && searchResults.graph.nodes && searchResults.graph.nodes.length > 0 && (
                           <div className="results-section">
                             <h4>Nodes</h4>
                             <table className="results-table">
@@ -136,22 +156,22 @@ function App() {
                                 </tr>
                               </thead>
                               <tbody>
-                                {searchResults.nodes.map((node) => (
+                                {searchResults.graph.nodes.map((node) => (
                                   <tr
-                                    key={node.key}
+                                    key={node.id ? node.id : node.key}
                                     onClick={() => setSelectedItem({ type: 'node', data: node })}
                                     className="table-row-clickable"
                                   >
-                                    <td>{node.key}</td>
-                                    <td>{node.attributes.name}</td>
-                                    <td>{node.attributes.label}</td>
+                                    <td>{node.id ? node.id : node.key}</td>
+                                    <td>{node.properties ? node.properties.name : (node.attributes ? node.attributes.name : 'N/A')}</td>
+                                    <td>{node.labels ? node.labels.join(', ') : (node.attributes ? node.attributes.label : 'N/A')}</td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                         )}
-                        {searchResults.edges && searchResults.edges.length > 0 && (
+                        {searchResults.graph && searchResults.graph.edges && searchResults.graph.edges.length > 0 && (
                           <div className="results-section">
                             <h4>Edges</h4>
                             <table className="results-table">
@@ -160,27 +180,54 @@ function App() {
                                   <th>ID</th>
                                   <th>Source</th>
                                   <th>Target</th>
-                                  <th>Label</th>
+                                  <th>Type</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {searchResults.edges.map((edge) => (
+                                {searchResults.graph.edges.map((edge) => (
                                   <tr
-                                    key={edge.key}
+                                    key={edge.id ? edge.id : edge.key}
                                     onClick={() => setSelectedItem({ type: 'edge', data: edge })}
                                     className="table-row-clickable"
                                   >
-                                    <td>{edge.key}</td>
+                                    <td>{edge.id ? edge.id : edge.key}</td>
                                     <td>{edge.source}</td>
                                     <td>{edge.target}</td>
-                                    <td>{edge.attributes.label}</td>
+                                    <td>{edge.type ? edge.type : (edge.attributes ? edge.attributes.label : 'N/A')}</td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                         )}
-                        {!searchResults.nodes && !searchResults.edges && (
+                        {searchResults.table && searchResults.table.length > 0 && (
+                          <div className="results-section">
+                            <h4>Raw Data</h4>
+                            <table className="results-table">
+                              <thead>
+                                <tr>
+                                  {/* Generate headers from the keys in the first row */}
+                                  {searchResults.table[0] && Object.keys(searchResults.table[0]).map((key) => (
+                                    <th key={key}>{key}</th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {searchResults.table.map((row, index) => (
+                                  <tr
+                                    key={index}
+                                    className="table-row-clickable"
+                                  >
+                                    {row && Object.values(row).map((value, idx) => (
+                                      <td key={idx}>{typeof value === 'object' ? JSON.stringify(value) : value}</td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                        {!searchResults.graph && !searchResults.table && (
                           <p>No results found</p>
                         )}
                       </div>

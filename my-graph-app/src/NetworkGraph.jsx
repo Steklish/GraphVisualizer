@@ -135,7 +135,7 @@
 
       const nodes = rawData.nodes.map(node => {
         // Use color assignment from the predefined palette based on entity type
-        const nodeType = node.attributes.label;
+        const nodeType = node.attributes?.label || node.labels?.[0] || 'Unknown';
         const colorConfig = getColorFromType(nodeType);
 
         // ALL entities will use circle shape with text inside
@@ -155,11 +155,11 @@
           return label;
         };
 
-        const originalLabel = node.attributes.name || 'Unknown';
+        const originalLabel = node.attributes?.name || node.properties?.name || 'Unknown';
         const displayLabel = shortenLabel(originalLabel, size);
 
         return {
-          id: node.key,
+          id: node.key || node.id,
           label: displayLabel,
           title: originalLabel, // Show full name in tooltip
           group: nodeType,
@@ -171,7 +171,7 @@
             size: 14,
             face: 'arial',
             strokeWidth: 5, // Width of the stroke around the text
-            strokeColor: '#2e2b2aff', 
+            strokeColor: '#2e2b2aff',
             align: 'center' // Align text in the center of the node
           },
           // Enable text wrapping by setting maximum width for the node
@@ -179,7 +179,7 @@
             maximum: 100 // Maximum width in pixels before text wraps
           },
           heightConstraint: {
-            maximum: 60 // Maximum height in pixels
+            maximum: 60 // Maximum width in pixels
           },
           shapeProperties: {
             borderDashes: false,
@@ -192,10 +192,10 @@
       });
 
       const edges = rawData.edges.map(edge => ({
-        id: edge.key,
+        id: edge.key || edge.id,
         from: edge.source,
         to: edge.target,
-        label: edge.attributes.label || '',
+        label: edge.attributes?.label || edge.type || '',
         color: {
           color: '#b2a18c88', // primary-color
           highlight: getColorFromType(edge.source).background,
@@ -301,14 +301,14 @@
         if (params.nodes.length > 0) {
           // Node was clicked
           const nodeId = params.nodes[0];
-          const node = data.nodes.find(n => n.key === nodeId);
+          const node = data.nodes.find(n => (n.key === nodeId) || (n.id === nodeId));
           if (node) {
             onNodeSelect(node);
           }
         } else if (params.edges.length > 0) {
           // Edge was clicked
           const edgeId = params.edges[0];
-          const edge = data.edges.find(e => e.key === edgeId);
+          const edge = data.edges.find(e => (e.key === edgeId) || (e.id === edgeId));
           if (edge) {
             onEdgeSelect(edge);
           }

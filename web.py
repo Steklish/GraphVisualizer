@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from neo4j import GraphDatabase, basic_auth
 from dotenv import load_dotenv
 from neo4j.graph import Node, Relationship, Path
-from pydantic import BaseModel, Field
+from generate_cypher import Query
+import generate_cypher
 
 def process_neo4j_results(result):
     """
@@ -42,8 +43,8 @@ def process_neo4j_results(result):
             elif isinstance(value, Relationship):
                 edges_map[value.element_id] = {
                     "id": value.element_id,
-                    "source": value.start_node.element_id,
-                    "target": value.end_node.element_id,
+                    "source": value.start_node.element_id, # type: ignore
+                    "target": value.end_node.element_id, # type: ignore
                     "type": value.type,
                     "properties": dict(value)
                 }
@@ -60,8 +61,8 @@ def process_neo4j_results(result):
                 for rel in value.relationships:
                     edges_map[rel.element_id] = {
                         "id": rel.element_id,
-                        "source": rel.start_node.element_id,
-                        "target": rel.end_node.element_id,
+                        "source": rel.start_node.element_id, # type: ignore
+                        "target": rel.end_node.element_id, # type: ignore
                         "type": rel.type,
                         "properties": dict(rel)
                     }
@@ -178,14 +179,14 @@ CYPHER_QUERY = """
     RETURN { nodes: nodes, edges: edges } as graphData
 """
 
+
+
+
 def get_graph_data_tx(tx):
     result = tx.run(CYPHER_QUERY)
     record = result.single()
     return record["graphData"] if record else {"nodes": [], "edges": []}
 
-
-class Query(BaseModel):
-    query : str = Field(description="Cypher query")
 
 @app.post("/api/query")
 def exec_query_and_parse(query: Query):
@@ -198,7 +199,7 @@ def exec_query_and_parse(query: Query):
         with driver.session() as session:
             result = session.run(query.query) # type: ignore
             data = process_neo4j_results(result)
-            print(data)
+            # print(data)
             return data
         
     except Exception as e:
