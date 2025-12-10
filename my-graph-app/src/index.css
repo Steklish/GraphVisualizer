@@ -33,6 +33,25 @@ body {
   overflow: hidden;
 }
 
+/* Custom scrollbar for the entire app */
+body::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+body::-webkit-scrollbar-track {
+  background-color: var(--background-color);
+}
+
+body::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 6px;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hover-color);
+}
+
 .app {
   display: flex;
   flex-direction: column;
@@ -61,19 +80,83 @@ body {
   min-height: 0; /* Allows flex child to shrink below content height */
 }
 
-.search-section {
+.search-and-tabs-container {
+  display: flex;
+  align-items: flex-start; /* Align to top so that elements align with the search bar */
   padding: 1rem;
   background-color: var(--panel-background-fade);
   border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0; /* Prevents the search section from shrinking */
+  gap: 0.5rem; /* Space between search section and tab switch */
+  flex-wrap: nowrap; /* Prevent wrapping */
 }
+
+.search-section {
+  flex: 1;
+  padding: 0; /* Remove internal padding since it's handled by the parent */
+  background-color: transparent; /* Background handled by parent container */
+  border: none; /* Border handled by parent container */
+  flex-shrink: 0; /* Prevents the search section from shrinking */
+  min-height: auto; /* Allow it to grow with content */
+}
+
+/* AI Menu Toggle - foldable dropdown menu */
+.ai-menu-toggle {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-color);
+  font-size: 0.9rem;
+  padding: 0.5rem; /* Match the textarea padding */
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--input-background);
+  margin-right: 0.5rem; /* Space between menu and search input */
+  align-self: flex-start; /* Align to top with text areas */
+  user-select: none;
+  margin-top: 0.125rem; /* Small adjustment to align with textarea */
+}
+
+.ai-menu-toggle:hover {
+  background-color: var(--hover-color);
+}
+
+.ai-menu-text {
+  margin-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.ai-menu-arrow {
+  font-size: 0.7rem;
+  transition: transform 0.2s ease;
+  display: inline-block;
+}
+
+.ai-menu-arrow.open {
+  transform: rotate(180deg);
+}
+
 
 .search-form {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
   max-width: 800px;
   margin: 0 auto;
   width: 100%;
+  padding: 0; /* Remove any padding that might interfere */
+}
+
+.main-search-wrapper {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start; /* Align items to the top */
+  margin-bottom: 0.5rem; /* Space between main search and AI prompt */
+}
+
+.ai-prompt-section {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start; /* Align items to the top */
+  margin-top: 0.5rem; /* Space above the AI prompt section */
 }
 
 .search-input {
@@ -104,6 +187,22 @@ body {
   background-color: var(--primary-color-fade);
 }
 
+.generate-query-button {
+  padding: 0.5rem 1rem;
+  background-color: var(--primary-color);
+  color: var(--background-color);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  align-self: flex-start; /* Align to top */
+  margin-top: 0.5rem; /* Align with the top of the textarea */
+}
+
+.generate-query-button:hover {
+  background-color: var(--primary-color-fade);
+}
+
 .main-content {
   display: flex;
   flex: 1;
@@ -117,6 +216,8 @@ body {
   min-height: 0;
   border-right: 1px solid var(--border-color);
   padding-top: 50px; /* Space for the tab switch */
+  position: relative;
+  z-index: 1; /* Lower z-index to stay behind the tab switch */
 }
 
 .sidebar {
@@ -129,6 +230,25 @@ body {
   display: flex;
   flex-direction: column;
   position: relative; /* To position the resize handle */
+}
+
+/* Custom scrollbar for sidebar */
+.sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background-color: var(--panel-background);
+  border-radius: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hover-color);
 }
 
 .resize-handle {
@@ -242,36 +362,102 @@ body {
 }
 
 /* Search section styles */
+.textarea-wrapper, .ai-input-wrapper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  overflow: hidden; /* Contain the line numbers */
+  background-color: var(--input-background);
+}
+
+.line-numbers {
+  width: 40px; /* Fixed width for line numbers */
+  text-align: right;
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
+  user-select: none; /* Prevent line numbers from being selected */
+  color: #6c757d; /* Muted color for line numbers */
+  background-color: var(--panel-background-fade);
+  border-right: 1px solid var(--border-color);
+  white-space: pre; /* Preserve line breaks */
+  font-family: monospace; /* Use monospace font for consistent character width */
+  line-height: 1.5; /* Match textarea line height for alignment */
+  overflow: hidden;
+  flex-shrink: 0; /* Prevent line numbers from shrinking */
+  font-size: inherit; /* Ensure same font size as textarea */
+  box-sizing: border-box; /* Include padding in width calculation */
+  margin: 0;
+  display: flex;
+  align-items: flex-start; /* Align to start of container */
+  justify-content: flex-end; /* Right align the numbers */
+  padding-top: 0.5rem; /* Maintain top padding */
+  line-height: 1.5; /* Ensure consistent line height */
+}
+
 .search-textarea {
   flex: 1;
   padding: 0.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background-color: var(--input-background);
+  border: none;
+  background-color: transparent; /* Transparent to match wrapper background */
   color: var(--text-color);
-  font-family: inherit;
-  resize: vertical;
+  font-family: monospace; /* Monospace font for code-like appearance */
+  resize: none; /* Disable manual resize since it auto-expands */
   min-height: 30px;
+  height: auto; /* Allow height to adjust based on content */
+  max-height: 200px; /* Maximum height to prevent it from getting too large */
+  overflow-y: hidden; /* Hide scrollbar since it auto-expands */
+  width: 100%;
+  box-sizing: border-box;
+  outline: none; /* Remove focus outline as we style the wrapper */
+  line-height: 1.5; /* Set consistent line height */
+  margin: 0; /* Remove any default margin */
+  font-size: inherit; /* Ensure consistent font size */
+  min-width: 0; /* Allow flex item to shrink */
+  vertical-align: top; /* Align to top */
+  position: relative; /* Position relative for proper alignment */
+}
+
+/* Hidden div to calculate height needed for text content */
+.hidden-textarea {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
   height: auto;
-  max-height: 200px;
-  overflow-y: auto;
+  width: 100%;
+  padding: 0.5rem;
+  border: none;
+  background-color: transparent;
+  font-family: monospace; /* Same font as textarea */
+  font-size: inherit;
+  line-height: 1.5; /* Match the textarea line height for consistency */
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: -1;
+  color: transparent; /* Make text invisible */
+  margin: 0; /* Ensure no margin conflicts */
+  display: block; /* Ensure it displays as block element */
+}
+
+.textarea-wrapper:focus-within {
+  border-color: var(--primary-color);
 }
 
 .search-textarea:focus {
   outline: none;
-  border-color: var(--primary-color);
 }
 
 .tab-switch-container {
-  position: absolute;
-  top: 10px;
-  right: 10px;
   display: flex;
   gap: 1px;
-  z-index: 10;
+  z-index: 1000; /* Higher z-index to appear above graph */
   border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  align-self: flex-start; /* Align to the top of the search section */
 }
 
 .tab-switch {
@@ -316,6 +502,28 @@ body {
   padding: 1rem;
   padding-top: 60px; /* Space for the tab switch */
   background-color: var(--panel-background);
+  position: relative;
+  z-index: 1; /* Lower z-index to stay behind the tab switch */
+}
+
+/* Custom scrollbar for table visualization */
+.table-visualization::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.table-visualization::-webkit-scrollbar-track {
+  background-color: var(--panel-background);
+  border-radius: 4px;
+}
+
+.table-visualization::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 4px;
+}
+
+.table-visualization::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hover-color);
 }
 
 .table-visualization h3 {
@@ -327,6 +535,28 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  overflow-y: auto;
+  max-height: calc(100vh - 120px); /* Account for header and padding */
+}
+
+/* Custom scrollbar for results container */
+.results-container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.results-container::-webkit-scrollbar-track {
+  background-color: var(--panel-background);
+  border-radius: 4px;
+}
+
+.results-container::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 4px;
+}
+
+.results-container::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hover-color);
 }
 
 .results-section {

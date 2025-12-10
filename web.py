@@ -5,8 +5,69 @@ from fastapi.middleware.cors import CORSMiddleware
 from neo4j import GraphDatabase, basic_auth
 from dotenv import load_dotenv
 from neo4j.graph import Node, Relationship, Path
-from generate_cypher import Query
-import generate_cypher
+from generate_cypher import Query, Requester, QueryAI
+from dotenv import load_dotenv
+
+from generator import Generator
+from google_gen import GoogleGenAI
+load_dotenv(override=True)
+# 1. Load Environment Variables (Create a .env file or set these manually)
+# load_dotenv()
+URI = "bolt://localhost:7687"
+USER = "neo4j"
+PASSWORD = "11111111"
+
+# 2. Database Connection Management
+driver = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Create driver
+    global driver
+    driver = GraphDatabase.driver(URI, auth=basic_auth(USER, PASSWORD))
+    print(f"Connected to Neo4j at {URI}")
+    yield
+    # Shutdown: Close driver
+    if driver:
+        driver.close()
+
+app = FastAPI(lifespan=lifespan, debug=True)
+
+# 3. CORS Setup (Crucial for Sigma.js on localhost:3000 to talk to Python on localhost:8000)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, replace "*" with ["http://localhost:3000"]
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_all_labels():
+    # 2. Connect to the database
+    with GraphDatabase.driver(URI, auth=basic_auth(USER, PASSWORD)) as driver:
+        driver.verify_connectivity()
+        
+        # 3. Execute the Cypher query
+        # "CALL db.labels()" is the most efficient way to get all labels
+        records, summary, keys = driver.execute_query(
+            "CALL db.labels() YIELD label RETURN label ORDER BY label",
+            database_="neo4j",  # Change if using a different database name
+        )
+
+        # 4. Extract labels from the result records
+        # Each 'record' is like a dictionary where the key is the column name ('label')
+        labels = [record["label"] for record in records]
+        print(f"Found {len(labels)} labels:")
+        print(labels)
+        return labels
+
+
+requester = Requester(
+    generator=Generator(client=GoogleGenAI(os.getenv("GEMINI_API_KEY"))), 
+    labels=get_all_labels()
+)
+
 
 def process_neo4j_results(result):
     """
@@ -90,36 +151,6 @@ def process_neo4j_results(result):
         "table": table_data
     }
     
-# 1. Load Environment Variables (Create a .env file or set these manually)
-# load_dotenv()
-URI = "bolt://localhost:7687"
-USER = "neo4j"
-PASSWORD = "11111111"
-
-# 2. Database Connection Management
-driver = None
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup: Create driver
-    global driver
-    driver = GraphDatabase.driver(URI, auth=basic_auth(USER, PASSWORD))
-    print(f"Connected to Neo4j at {URI}")
-    yield
-    # Shutdown: Close driver
-    if driver:
-        driver.close()
-
-app = FastAPI(lifespan=lifespan, debug=True)
-
-# 3. CORS Setup (Crucial for Sigma.js on localhost:3000 to talk to Python on localhost:8000)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # In production, replace "*" with ["http://localhost:3000"]
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # 4. The Optimized Cypher Query
 # We explicitly map your specific fields (reasoning, date, source_files) here.
@@ -253,6 +284,17 @@ async def get_graph():
     except Exception as e:
         print(f"Error executing query: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/reques_query")
+def get_query(query: QueryAI):
+    print(f"Imagining {query.prompt}")
+    try:
+        return requester.generate_from_language(query.prompt)
+    except Exception as e:
+        print(f"Error executing query: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 if __name__ == "__main__":
     import uvicorn

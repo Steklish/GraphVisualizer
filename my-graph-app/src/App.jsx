@@ -7,44 +7,13 @@ import './index.css';
 function App() {
   const [graphData, setGraphData] = useState({ nodes: [], edges: [] });
   const [selectedItem, setSelectedItem] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // No initial loading
   const [error, setError] = useState(null);
   const [searchResults, setSearchResults] = useState(null);
   const [activeTab, setActiveTab] = useState('graph'); // 'graph' or 'table'
   const [searchLoading, setSearchLoading] = useState(false);
 
-  useEffect(() => {
-    // Fetch graph data from the backend API using a default query
-    const fetchGraphData = async () => {
-      try {
-        const response = await fetch('http://localhost:8000/api/query', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            query: "MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 100"
-          }),
-        });
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        setGraphData(data.graph); // Changed from data to data.graph
-
-        // Log nodes and edges count after loading
-        console.log(`Loaded graph data: ${data.graph.nodes.length} nodes, ${data.graph.edges.length} edges`);
-
-        setLoading(false);
-      } catch (err) {
-        setError(err.message);
-        setLoading(false);
-        console.error('Error fetching graph data:', err);
-      }
-    };
-
-    fetchGraphData();
-  }, []);
+  // Removed initial data loading - wait for user search instead
 
   const handleSearch = async (query) => {
     if (!query.trim()) return;
@@ -96,39 +65,28 @@ function App() {
     }
   }, []);
 
-  if (loading) {
-    return <div className="app-loading">Loading graph data...</div>;
-  }
-
-  if (error && !searchLoading) {
-    return (
-      <div className="app-error">
-        <h2>Error loading graph data</h2>
-        <p>{error}</p>
-        <p>Make sure the backend server is running on http://localhost:8000</p>
-      </div>
-    );
-  }
+  // No initial loading/error handling since we don't load on startup
 
   return (
     <div className="app">
       <div className="app-container">
-        <SearchSection
-          onSearch={handleSearch}
-        />
+        <div className="search-and-tabs-container">
+          <SearchSection
+            onSearch={handleSearch}
+          />
+          {/* Tab switch next to the search bar */}
+          <div className="tab-switch-container">
+            <div className={`tab-switch ${activeTab === 'graph' ? 'active' : ''}`} onClick={() => setActiveTab('graph')}>
+              Graph
+            </div>
+            <div className={`tab-switch ${activeTab === 'table' ? 'active' : ''}`} onClick={() => setActiveTab('table')}>
+              Table
+            </div>
+          </div>
+        </div>
 
         <div className="main-content">
           <div className="visualization-container">
-            {/* Tab switch in top corner of canvas */}
-            <div className="tab-switch-container">
-              <div className={`tab-switch ${activeTab === 'graph' ? 'active' : ''}`} onClick={() => setActiveTab('graph')}>
-                Graph
-              </div>
-              <div className={`tab-switch ${activeTab === 'table' ? 'active' : ''}`} onClick={() => setActiveTab('table')}>
-                Table
-              </div>
-            </div>
-
             {searchLoading ? (
               <div className="search-loading">Searching...</div>
             ) : (
