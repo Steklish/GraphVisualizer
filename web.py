@@ -290,7 +290,7 @@ async def get_graph():
 def get_query(query: QueryAI):
     print(f"Imagining {query.prompt}")
     try:
-        return requester.generate_from_language(query.prompt)
+        return requester.generate_from_language(query.prompt, query.current_query)
     except Exception as e:
         print(f"Error executing query: {e}")
         raise HTTPException(status_code=500, detail=str(e))

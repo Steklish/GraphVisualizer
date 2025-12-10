@@ -35,12 +35,37 @@ function App() {
       }
 
       const data = await response.json();
+
+      // Update the search results first
       setSearchResults(data);
 
-      // Additionally update the graph visualization with the new data
+      // Determine which tab should be active based on the returned data
+      let newActiveTab = activeTab; // Default to current tab
+
+      // If there's graph data, check if it contains nodes/edges
       if (data.graph) {
         setGraphData(data.graph);
+
+        const hasNodes = data.graph.nodes && data.graph.nodes.length > 0;
+        const hasEdges = data.graph.edges && data.graph.edges.length > 0;
+
+        // If no nodes and no edges but we have table data, switch to table view
+        if (!hasNodes && !hasEdges && data.table && data.table.length > 0) {
+          newActiveTab = 'table';
+        } else if (!hasNodes && !hasEdges && !data.table) {
+          // If no nodes, edges, and no table data, still show table view to inform user
+          newActiveTab = 'table';
+        }
+        // If there are nodes/edges, keep the current tab (graph or table)
+      } else if (data.table && data.table.length > 0) {
+        // If no graph data but table data exists, show table view
+        newActiveTab = 'table';
+      } else {
+        // If no data at all, show table view
+        newActiveTab = 'table';
       }
+
+      setActiveTab(newActiveTab);
     } catch (err) {
       setError(err.message);
       console.error('Error searching:', err);
@@ -135,10 +160,8 @@ function App() {
                             <table className="results-table">
                               <thead>
                                 <tr>
-                                  <th>ID</th>
-                                  <th>Source</th>
-                                  <th>Target</th>
                                   <th>Type</th>
+                                  <th>Reasoning</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -148,10 +171,8 @@ function App() {
                                     onClick={() => setSelectedItem({ type: 'edge', data: edge })}
                                     className="table-row-clickable"
                                   >
-                                    <td>{edge.id ? edge.id : edge.key}</td>
-                                    <td>{edge.source}</td>
-                                    <td>{edge.target}</td>
                                     <td>{edge.type ? edge.type : (edge.attributes ? edge.attributes.label : 'N/A')}</td>
+                                    <td>{edge.properties ? edge.properties.reasoning : (edge.attributes ? edge.attributes.reasoning : 'N/A')}</td>
                                   </tr>
                                 ))}
                               </tbody>

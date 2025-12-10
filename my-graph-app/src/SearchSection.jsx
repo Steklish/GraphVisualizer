@@ -147,6 +147,7 @@ const SearchSection = ({ onSearch }) => {
                       'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
+                      current_query: searchTerm, // The current Cypher query (can be empty)
                       prompt: aiPrompt // The natural language description
                     }),
                   });

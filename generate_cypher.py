@@ -4,43 +4,40 @@ from pydantic import BaseModel, Field
 from generator import Generator
 
 class Query(BaseModel):
-    query : str = Field(description="Cypher query")
+  	query : str = Field(description="Cypher query")
 
 class QueryAI(BaseModel):
-    prompt : str = Field(description="AI natural language query")
-
+	prompt : str = Field(description="AI natural language query")
+	current_query : str = Field(description="Current Cypher query (user min=ght wan tto edit it)")
 
 class Requester():
     def __init__(self, generator : Generator, labels) -> None:
         self.labels = labels
         self.generator = generator
 
-    def generate_from_language(self, text:str):
+    def generate_from_language(self, text:str, current_query: str) -> Query:
         rel_schema = """
-      {
-        "id": "...",
-        "source": "...",
-        "target": "...",
-        "type": "BROADCASTED_BY",
-        "properties": {
-          "date": "YYYY-MM-DD",
-          "source_files": [
-            "..."
-          ],
-          "reasoning": "string data"
-        }
-      },"""
+        "type": "RELATIONSHIP_TYPE", // in UPPER_SNAKE_CASE
+    	"reasoning": "string data (contains some reasoning text (useful for search))"
+      """
         
         
         prompt=f"""
     You are an expert Neo4j developer and data scientist. Your task is to translate natural language questions into valid, optimized Cypher queries based strictly on the schema provided below.
 
-    ### 1. GRAPH SCHEMA
-    You must only use the following Nodes and Properties. Do not hallucinate attributes that are not listed here.
+	if a query is completely unrelated text, you might put an answer into query field like:
+	```NOT A VALID PROMPT FOR CYHER QUERYц```
 
+	User might want to edit the query they have currently (But not necessary).
+	<current_query>
+ 	{current_query}
+	</current_query>
+ 
+    ### 1. GRAPH SCHEMA
     **Available Node Labels & Properties:**
     {self.labels}
     IMPORTANT nodes dont have properties and all the data stored mostly in relationships.
+    EXAMPLE: a person might HOLD_POSITION of somethig, so the position name is stored in the relationship, not in the node.
     ---
     **Available Relationship attributes (example):**
     {rel_schema}

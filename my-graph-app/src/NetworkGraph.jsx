@@ -18,7 +18,7 @@
         '#f3d9b1ff', // $wheat
         '#c29979ff', // $camel
         '#b25f4eff', // $terracotta-clay
-        '#a22522ff'  // $brown-red
+        '#863936ff'  // $brown-red
       ];
 
       // Create a map to store which color index each entity type has been assigned
@@ -255,7 +255,7 @@
           stabilization: false,
           barnesHut: {
             gravitationalConstant: -80000,
-            springConstant: 0.01,
+            springConstant: 0.001,
             springLength: 100
           },
 
